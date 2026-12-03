@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {integer,payroll,net} from './finance.js';
+test('salary',()=>assert.equal(payroll({base:4000000,hours:18,norm:20,bonus:500000,deduction:100000}),4000000));test('discount cap',()=>assert.equal(net(100,200),0));test('invalid amounts',()=>{assert.throws(()=>integer(-1));assert.throws(()=>integer(''));assert.throws(()=>integer(1.5));});

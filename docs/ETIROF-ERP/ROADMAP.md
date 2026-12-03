@@ -1,0 +1,3 @@
+# ROADMAP — E’tirof ERP v1.0
+
+P0 specification approval and legal/payroll/hosting decisions; P1 monorepo, auth/MFA, roles, branches, audit, CI, UI shell; P2 students/classes/import/profile/contracts; P3 tariffs/invoices/discounts/payments/ledger/cash/expense/transfer/debt/reports; P4 HR/payroll/timesheets; P5 CRM/tasks/education; P6 inventory/kitchen/transport; P7 Telegram/SMS/email/payment/fiscal integrations; P8 performance/security/UAT/backup; P9 one-branch pilot then remaining branches. Each phase requires working API+UI, migration, tests, documentation, demo data, review; no mock success. External integration and payroll production activation gated separately. No time estimate without team and infrastructure details.
