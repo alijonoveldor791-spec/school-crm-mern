@@ -1,5 +1,10 @@
 # OPEN_DECISIONS — E’tirof ERP v1.0
 
+## 2026-12-03 tasdiqlangan ish tartibi
+
+Foydalanuvchi qarori: «adminlar bosh adminga so‘rov jo‘natadi, bosh admin tasdiqlasa keyin».
+Tarif, chegirma, maosh formulasi, refund va reversal so‘rovlari Bosh admin tasdiqlagandan keyin kuchga kiradi. Tasdiqlash vakolati boshqa rolga berilmaydi. Rasmiy stavkalar, soliq, real tarif summalari va qolgan D01–D14 masalalar hali tasdiqlanmagan.
+
 ## Tasdiqlash talab qilinadigan masalalar
 | ID | Masala | Tavsiya / bloklovchi shart |
 |---|---|---|

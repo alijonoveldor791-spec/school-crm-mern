@@ -1,0 +1,3456 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "E’tirof ERP — amaldagi demo API",
+    "version": "0.2.0",
+    "description": "API bilan ishlash: 1) POST /login → Try it out orqali login/parol yuboring. 2) HttpOnly sessiya cookie brauzerda saqlanadi; uni Authorize maydoniga kiritish shart emas. 3) GET /branches dan filial ID oling. 4) Boshqa endpointlarda branch va kerakli parametrlarni kiriting. Pul operatsiyalarida yangi Idempotency-Key yuboring; bir xil komandani takrorlashda shu kalitni saqlang. P0 qabul qilinmagan, production bloklangan. /api va /api/v1 aliaslari mavjud. OpenAPI JSON Postmanga import qilinadi."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "paths": {
+    "/branches": {
+      "get": {
+        "summary": "branches ro‘yxati",
+        "tags": [
+          "Filiallar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeDeleted",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Faqat Bosh admin uchun: o‘chirilgan filiallarni ham qaytaradi."
+          }
+        ]
+      },
+      "post": {
+        "summary": "branches yaratish / hisoblash",
+        "tags": [
+          "Filiallar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "name": "Yangi filial",
+                "code": "FIL-01",
+                "capacity": 300
+              }
+            }
+          }
+        }
+      }
+    },
+    "/roles": {
+      "get": {
+        "summary": "roles ro‘yxati",
+        "tags": [
+          "Vakolatlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        }
+      },
+      "post": {
+        "summary": "roles yaratish / hisoblash",
+        "tags": [
+          "Vakolatlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "name": "Filial operatori",
+                "permissions": [
+                  "students.read",
+                  "groups.read",
+                  "payments.create"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "summary": "users ro‘yxati",
+        "tags": [
+          "Foydalanuvchilar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        }
+      },
+      "post": {
+        "summary": "users yaratish / hisoblash",
+        "tags": [
+          "Foydalanuvchilar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "login": "operator",
+                "password": "",
+                "memberships": [
+                  {
+                    "branch": "000000000000000000000001",
+                    "roles": [
+                      "000000000000000000000005"
+                    ],
+                    "grants": [],
+                    "denies": []
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups": {
+      "get": {
+        "summary": "groups ro‘yxati",
+        "tags": [
+          "Guruhlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "groups yaratish / hisoblash",
+        "tags": [
+          "Guruhlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "name": "5-A",
+                "language": "uz",
+                "capacity": 25
+              }
+            }
+          }
+        }
+      }
+    },
+    "/students": {
+      "get": {
+        "summary": "students ro‘yxati",
+        "tags": [
+          "O‘quvchilar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "students yaratish / hisoblash",
+        "tags": [
+          "O‘quvchilar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "name": "Sun’iy o‘quvchi",
+                "grade": "5-A",
+                "residence": "commuter",
+                "externalId": "DEMO-001"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/teachers": {
+      "get": {
+        "summary": "teachers ro‘yxati",
+        "tags": [
+          "Xodimlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "teachers yaratish / hisoblash",
+        "tags": [
+          "Xodimlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "name": "Sun’iy o‘qituvchi",
+                "base": 4000000,
+                "hours": 12,
+                "norm": 18,
+                "bonus": 300000,
+                "deduction": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tariffs": {
+      "get": {
+        "summary": "tariffs ro‘yxati",
+        "tags": [
+          "Tariflar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "tariffs yaratish / hisoblash",
+        "tags": [
+          "Tariflar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "name": "Demo tarif",
+                "residence": "commuter",
+                "amount": 2500000,
+                "start": "2026-12",
+                "includesBoarding": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/charges": {
+      "get": {
+        "summary": "charges ro‘yxati",
+        "tags": [
+          "Qo‘shimcha to‘lovlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "charges yaratish / hisoblash",
+        "tags": [
+          "Qo‘shimcha to‘lovlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "student": "000000000000000000000002",
+                "category": "Transport",
+                "amount": 200000,
+                "discount": 0,
+                "percent": 0,
+                "start": "2026-12",
+                "recurring": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bills": {
+      "get": {
+        "summary": "bills ro‘yxati",
+        "tags": [
+          "Tizim"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "bills yaratish / hisoblash",
+        "tags": [
+          "Tizim"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "month": "2026-12"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/salaries": {
+      "get": {
+        "summary": "salaries ro‘yxati",
+        "tags": [
+          "Ish haqi"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "salaries yaratish / hisoblash",
+        "tags": [
+          "Ish haqi"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "month": "2026-12"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payroll-rules": {
+      "get": {
+        "summary": "payroll-rules ro‘yxati",
+        "tags": [
+          "Ish haqi"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "payroll-rules yaratish / hisoblash",
+        "tags": [
+          "Ish haqi"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "name": "Demo tarif formulasi",
+                "mode": "tariff",
+                "start": "2026-12",
+                "additions": [],
+                "deductions": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts": {
+      "get": {
+        "summary": "accounts ro‘yxati",
+        "tags": [
+          "Kassa"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "accounts yaratish / hisoblash",
+        "tags": [
+          "Kassa"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "name": "Naqd kassa",
+                "kind": "cash",
+                "opening": 0,
+                "effectiveDate": "2026-12-03"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "description": "Bir xil kalit/payload — avvalgi natija; boshqa payload — 409."
+          }
+        ]
+      }
+    },
+    "/payments": {
+      "get": {
+        "summary": "payments ro‘yxati",
+        "tags": [
+          "To‘lovlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      }
+    },
+    "/entries": {
+      "get": {
+        "summary": "entries ro‘yxati",
+        "tags": [
+          "Kirim-chiqim"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "entries yaratish / hisoblash",
+        "tags": [
+          "Kirim-chiqim"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "kind": "income",
+                "category": "Homiylik",
+                "account": "000000000000000000000003",
+                "amount": 100000,
+                "effectiveDate": "2026-12-03"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "description": "Bir xil kalit/payload — avvalgi natija; boshqa payload — 409."
+          }
+        ]
+      }
+    },
+    "/expenses": {
+      "get": {
+        "summary": "expenses ro‘yxati",
+        "tags": [
+          "Xarajatlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "expenses yaratish / hisoblash",
+        "tags": [
+          "Xarajatlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "category": "Xarajat",
+                "account": "000000000000000000000003",
+                "amount": 100000,
+                "effectiveDate": "2026-12-03",
+                "note": "Izoh"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transfers": {
+      "get": {
+        "summary": "transfers ro‘yxati",
+        "tags": [
+          "O‘tkazmalar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      },
+      "post": {
+        "summary": "transfers yaratish / hisoblash",
+        "tags": [
+          "O‘tkazmalar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "from": "000000000000000000000003",
+                "to": "000000000000000000000007",
+                "amount": 100000,
+                "effectiveDate": "2026-12-03"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "description": "Bir xil kalit/payload — avvalgi natija; boshqa payload — 409."
+          }
+        ]
+      }
+    },
+    "/periods": {
+      "get": {
+        "summary": "periods ro‘yxati",
+        "tags": [
+          "Davrlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      }
+    },
+    "/audit": {
+      "get": {
+        "summary": "audit ro‘yxati",
+        "tags": [
+          "Tizim"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      }
+    },
+    "/approvals": {
+      "get": {
+        "summary": "approvals ro‘yxati",
+        "tags": [
+          "Tasdiqlashlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "MongoDB readiness",
+        "tags": [
+          "Tizim"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "summary": "Joriy foydalanuvchi va filial vakolatlari",
+        "tags": [
+          "Kirish va sessiya"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "summary": "Login",
+        "tags": [
+          "Kirish va sessiya"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              },
+              "example": {
+                "login": "admin",
+                "password": ""
+              }
+            }
+          }
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "summary": "Sessiyani bekor qilish",
+        "tags": [
+          "Kirish va sessiya"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branches/{id}": {
+      "patch": {
+        "summary": "branches tahriri",
+        "tags": [
+          "Filiallar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Filialni ma’lumotlarini saqlagan holda o‘chirish",
+        "tags": [
+          "Filiallar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/roles/{id}": {
+      "patch": {
+        "summary": "roles tahriri",
+        "tags": [
+          "Vakolatlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/users/{id}": {
+      "patch": {
+        "summary": "users tahriri",
+        "tags": [
+          "Foydalanuvchilar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/students/{id}": {
+      "patch": {
+        "summary": "students tahriri",
+        "tags": [
+          "O‘quvchilar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/teachers/{id}": {
+      "patch": {
+        "summary": "teachers tahriri",
+        "tags": [
+          "Xodimlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/branches/{id}/restore": {
+      "post": {
+        "summary": "O‘chirilgan filialni tiklash",
+        "tags": [
+          "Filiallar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/imports/preview": {
+      "post": {
+        "summary": "XLSX preview",
+        "tags": [
+          "Excel import"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "type": "groups",
+                "rows": [
+                  {
+                    "name": "5-A",
+                    "language": "uz"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/imports/{id}/commit": {
+      "post": {
+        "summary": "XLSX {id}/commit",
+        "tags": [
+          "Excel import"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/pay": {
+      "post": {
+        "summary": "/pay",
+        "tags": [
+          "To‘lovlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Payment"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "student": "000000000000000000000002",
+                "effectiveDate": "2026-12-03",
+                "items": [
+                  {
+                    "id": "000000000000000000000004",
+                    "amount": 500000
+                  }
+                ],
+                "tenders": [
+                  {
+                    "account": "000000000000000000000003",
+                    "method": "Naqd",
+                    "amount": 500000
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "description": "Bir xil kalit/payload — avvalgi natija; boshqa payload — 409."
+          }
+        ]
+      }
+    },
+    "/advance/apply": {
+      "post": {
+        "summary": "/advance/apply",
+        "tags": [
+          "To‘lovlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "student": "000000000000000000000002",
+                "effectiveDate": "2026-12-03",
+                "items": [
+                  {
+                    "id": "000000000000000000000004",
+                    "amount": 200000
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "description": "Bir xil kalit/payload — avvalgi natija; boshqa payload — 409."
+          }
+        ]
+      }
+    },
+    "/salary-pay": {
+      "post": {
+        "summary": "/salary-pay",
+        "tags": [
+          "Ish haqi"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "id": "000000000000000000000006",
+                "account": "000000000000000000000003",
+                "amount": 1000000,
+                "effectiveDate": "2026-12-03"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "description": "Bir xil kalit/payload — avvalgi natija; boshqa payload — 409."
+          }
+        ]
+      }
+    },
+    "/salaries/{id}/submit": {
+      "post": {
+        "summary": "/salaries/{id}/submit",
+        "tags": [
+          "Ish haqi"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/payments/{id}/reverse": {
+      "post": {
+        "summary": "/payments/{id}/reverse",
+        "tags": [
+          "To‘lovlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "effectiveDate": "2026-12-03",
+                "reason": "Bekor qilish sababi"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "description": "Bir xil kalit/payload — avvalgi natija; boshqa payload — 409."
+          }
+        ]
+      }
+    },
+    "/payments/{id}/refund": {
+      "post": {
+        "summary": "/payments/{id}/refund",
+        "tags": [
+          "To‘lovlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "account": "000000000000000000000003",
+                "amount": 100000,
+                "effectiveDate": "2026-12-03",
+                "reason": "Qaytarish sababi",
+                "items": []
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "description": "Bir xil kalit/payload — avvalgi natija; boshqa payload — 409."
+          }
+        ]
+      }
+    },
+    "/expenses/{id}/approve": {
+      "post": {
+        "summary": "/expenses/{id}/approve",
+        "tags": [
+          "Xarajatlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/expenses/{id}/post": {
+      "post": {
+        "summary": "/expenses/{id}/post",
+        "tags": [
+          "Xarajatlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "effectiveDate": "2026-12-03"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "description": "Bir xil kalit/payload — avvalgi natija; boshqa payload — 409."
+          }
+        ]
+      }
+    },
+    "/approvals/{id}/approve": {
+      "post": {
+        "summary": "/approvals/{id}/approve",
+        "tags": [
+          "Tasdiqlashlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/approvals/{id}/reject": {
+      "post": {
+        "summary": "/approvals/{id}/reject",
+        "tags": [
+          "Tasdiqlashlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "reason": "Rad etish sababi"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/cash-closures": {
+      "post": {
+        "summary": "/cash-closures",
+        "tags": [
+          "Kassa"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "account": "000000000000000000000003",
+                "counted": 0,
+                "effectiveDate": "2026-12-03",
+                "reason": ""
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "description": "Bir xil kalit/payload — avvalgi natija; boshqa payload — 409."
+          }
+        ]
+      }
+    },
+    "/periods/close": {
+      "post": {
+        "summary": "/periods/close",
+        "tags": [
+          "Davrlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "example": {
+                "branch": "000000000000000000000001",
+                "month": "2026-12"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconcile": {
+      "get": {
+        "summary": "/reconcile",
+        "tags": [
+          "Kassa"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      }
+    },
+    "/reports/summary": {
+      "get": {
+        "summary": "/reports/summary",
+        "tags": [
+          "Hisobotlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/reports/export": {
+      "get": {
+        "summary": "/reports/export",
+        "tags": [
+          "Hisobotlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "xlsx",
+                "pdf"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/students/export": {
+      "get": {
+        "summary": "/students/export",
+        "tags": [
+          "O‘quvchilar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      }
+    },
+    "/payments/{id}/receipt": {
+      "get": {
+        "summary": "/payments/{id}/receipt",
+        "tags": [
+          "To‘lovlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/permissions": {
+      "get": {
+        "summary": "/permissions",
+        "tags": [
+          "Vakolatlar"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      }
+    },
+    "/import-fields": {
+      "get": {
+        "summary": "/import-fields",
+        "tags": [
+          "Excel import"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API natijasi"
+          },
+          "201": {
+            "description": "Yaratildi"
+          },
+          "401": {
+            "description": "Sessiya kerak"
+          },
+          "403": {
+            "description": "Vakolat / filial rad etildi"
+          },
+          "409": {
+            "description": "Dublikat, stale version, yopiq davr yoki qoldiq"
+          },
+          "422": {
+            "description": "Validatsiya xatosi"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "branch",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filial ID. Super Admin list/summaryda tashlab ketishi mumkin."
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session"
+      }
+    },
+    "schemas": {
+      "Money": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991,
+        "description": "Butun so‘m. Production oldidan Long/Decimal128 va string kontraktiga migratsiya ochiq."
+      },
+      "Command": {
+        "type": "object",
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "effectiveDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [],
+        "additionalProperties": true
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        },
+        "required": [
+          "login",
+          "password"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "student": {
+            "type": "string"
+          },
+          "effectiveDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Butun so‘m. Production oldidan Long/Decimal128 va string kontraktiga migratsiya ochiq."
+                }
+              },
+              "required": [
+                "id",
+                "amount"
+              ]
+            }
+          },
+          "tenders": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "properties": {
+                "account": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "Naqd",
+                    "Bank",
+                    "Karta",
+                    "Terminal",
+                    "Click",
+                    "Payme",
+                    "Uzum"
+                  ]
+                },
+                "amount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Butun so‘m. Production oldidan Long/Decimal128 va string kontraktiga migratsiya ochiq."
+                }
+              },
+              "required": [
+                "account",
+                "method",
+                "amount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "branch",
+          "student",
+          "tenders",
+          "effectiveDate"
+        ]
+      }
+    }
+  }
+}
