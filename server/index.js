@@ -180,6 +180,33 @@ app.post(
   )
 );
 
+app.patch(
+  '/api/students/:id',
+  wrap(async (q, s) => {
+    const filter = { _id: q.params.id, ...scope(q) };
+    const patch = {
+      name: q.body.name,
+      grade: q.body.grade,
+      tariff: integer(q.body.tariff),
+      birth: q.body.birth || '',
+      certificate: q.body.certificate || '',
+      residence: q.body.residence === 'boarding' ? 'boarding' : 'commuter'
+    };
+    const updated = await Student.findOneAndUpdate(filter, { $set: patch }, { new: true, runValidators: true });
+    if (!updated) return fail(s, 'O‘quvchi topilmadi', 404);
+    s.json(updated);
+  })
+);
+
+app.delete(
+  '/api/students/:id',
+  wrap(async (q, s) => {
+    const removed = await Student.findOneAndDelete({ _id: q.params.id, ...scope(q) });
+    if (!removed) return fail(s, 'O‘quvchi topilmadi', 404);
+    s.json({ ok: true });
+  })
+);
+
 const monthOf = (v) => {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) throw Error('Oy noto‘g‘ri');
   return v;
@@ -193,6 +220,28 @@ list('salaries', Salary);
 list('bills', Bill);
 
 app.post('/api/groups', wrap(async (q, s) => s.json(await Group.create({ branch: await branch(q), name: q.body.name }))));
+
+app.patch(
+  '/api/groups/:id',
+  wrap(async (q, s) => {
+    const updated = await Group.findOneAndUpdate(
+      { _id: q.params.id, ...scope(q) },
+      { $set: { name: q.body.name } },
+      { new: true, runValidators: true }
+    );
+    if (!updated) return fail(s, 'Guruh topilmadi', 404);
+    s.json(updated);
+  })
+);
+
+app.delete(
+  '/api/groups/:id',
+  wrap(async (q, s) => {
+    const removed = await Group.findOneAndDelete({ _id: q.params.id, ...scope(q) });
+    if (!removed) return fail(s, 'Guruh topilmadi', 404);
+    s.json({ ok: true });
+  })
+);
 
 app.post(
   '/api/charges',
@@ -232,6 +281,28 @@ const teacherData = (x) => ({
 });
 
 app.post('/api/teachers', wrap(async (q, s) => s.json(await Teacher.create({ branch: await branch(q), ...teacherData(q.body) }))));
+
+app.patch(
+  '/api/teachers/:id',
+  wrap(async (q, s) => {
+    const updated = await Teacher.findOneAndUpdate(
+      { _id: q.params.id, ...scope(q) },
+      { $set: teacherData(q.body) },
+      { new: true, runValidators: true }
+    );
+    if (!updated) return fail(s, 'O‘qituvchi topilmadi', 404);
+    s.json(updated);
+  })
+);
+
+app.delete(
+  '/api/teachers/:id',
+  wrap(async (q, s) => {
+    const removed = await Teacher.findOneAndDelete({ _id: q.params.id, ...scope(q) });
+    if (!removed) return fail(s, 'O‘qituvchi topilmadi', 404);
+    s.json({ ok: true });
+  })
+);
 
 app.post(
   '/api/import',
@@ -384,6 +455,15 @@ app.post(
     if (!Number.isSafeInteger(amount) || amount <= 0) return fail(s, 'Summa musbat butun son');
     if (q.body.bill) return fail(s, 'To‘lov uchun /api/pay ishlating');
     s.json(await Entry.create({ branch: b, kind, category, method, note, amount, actor: q.user._id }));
+  })
+);
+
+app.delete(
+  '/api/entries/:id',
+  wrap(async (q, s) => {
+    const removed = await Entry.findOneAndDelete({ _id: q.params.id, ...scope(q) });
+    if (!removed) return fail(s, 'Yozuv topilmadi', 404);
+    s.json({ ok: true });
   })
 );
 

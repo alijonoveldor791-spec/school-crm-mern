@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import AppShell from './components/layout/AppShell';
 import { AlertBanner, LoadingSkeleton } from './components/ui/Primitives';
+import { FeedbackProvider } from './context/FeedbackContext';
+import { ActivityLogPage, SettingsPage } from './pages/ActivitySettingsPages';
 import BranchesPage from './pages/BranchesPage';
 import DashboardPage from './pages/DashboardPage';
 import EntriesPage from './pages/EntriesPage';
@@ -33,7 +35,6 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [notice, setNotice] = useState('');
   const [activeBranch, setActiveBranch] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [preselectedStudent, setPreselectedStudent] = useState(null);
@@ -103,21 +104,6 @@ function App() {
     setData(EMPTY_DATA);
     setActiveBranch('');
     setErr('');
-    setNotice('');
-  };
-
-  const submitForm = async (e, path, extra = {}) => {
-    e.preventDefault();
-    setErr('');
-    setNotice('');
-    try {
-      await api(path, { ...Object.fromEntries(new FormData(e.target)), ...extra });
-      e.target.reset();
-      await loadAll();
-      setNotice('Ma’lumot saqlandi.');
-    } catch (error) {
-      setErr(error.message);
-    }
   };
 
   if (!authChecked) {
@@ -143,91 +129,87 @@ function App() {
   }
 
   return (
-    <AppShell
-      me={me}
-      page={page}
-      onNavigate={(p) => {
-        setPage(p);
-        setErr('');
-        setNotice('');
-      }}
-      branches={data.branches}
-      activeBranch={activeBranch}
-      onBranchChange={setActiveBranch}
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
-      dark={dark}
-      onToggleDark={() => setDark((d) => !d)}
-      offline={offline}
-      onLogout={handleLogout}
-    >
-      {err && <AlertBanner type="error" message={err} onClose={() => setErr('')} />}
-      {notice && <AlertBanner type="success" message={notice} onClose={() => setNotice('')} />}
+    <FeedbackProvider actorName={me.login}>
+      <AppShell
+        me={me}
+        page={page}
+        onNavigate={(p) => {
+          setPage(p);
+          setErr('');
+        }}
+        branches={data.branches}
+        activeBranch={activeBranch}
+        onBranchChange={setActiveBranch}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        dark={dark}
+        onToggleDark={() => setDark((d) => !d)}
+        offline={offline}
+        onLogout={handleLogout}
+      >
+        {err && <AlertBanner type="error" message={err} onClose={() => setErr('')} />}
 
-      {loading && !data.branches.length && !data.students.length ? (
-        <div className="bg-white dark:bg-[#101E33] border border-slate-200 dark:border-slate-800 rounded-xl">
-          <LoadingSkeleton rows={6} />
-        </div>
-      ) : (
-        <>
-          {page === 'Dashboard' && (
-            <DashboardPage me={me} data={data} activeBranch={activeBranch} onNavigate={setPage} />
-          )}
-          {page === 'Filiallar' && (
-            <BranchesPage me={me} data={data} submitForm={submitForm} offline={offline} />
-          )}
-          {page === 'O‘quvchilar' && (
-            <StudentsPage
-              data={data}
-              activeBranch={activeBranch}
-              globalSearch={searchQuery}
-              submitForm={submitForm}
-              offline={offline}
-              onPayStudent={(st) => {
-                setPreselectedStudent(st);
-                setPage('To‘lovlar');
-              }}
-            />
-          )}
-          {page === 'Guruhlar' && (
-            <GroupsPage data={data} activeBranch={activeBranch} submitForm={submitForm} offline={offline} />
-          )}
-          {page === 'Excel import' && (
-            <ImportPage
-              data={data}
-              activeBranch={activeBranch}
-              onImported={loadAll}
-              onError={setErr}
-              offline={offline}
-            />
-          )}
-          {page === 'To‘lovlar' && (
-            <PaymentsPage
-              data={data}
-              activeBranch={activeBranch}
-              preselectedStudent={preselectedStudent}
-              onClearPreselected={() => setPreselectedStudent(null)}
-              onRefresh={loadAll}
-              submitForm={submitForm}
-              onError={setErr}
-              offline={offline}
-            />
-          )}
-          {page === 'Kirim-chiqim' && (
-            <EntriesPage
-              data={data}
-              activeBranch={activeBranch}
-              globalSearch={searchQuery}
-              submitForm={submitForm}
-              offline={offline}
-            />
-          )}
-          {page === 'O‘qituvchilar' && (
-            <TeachersPayrollPage data={data} activeBranch={activeBranch} submitForm={submitForm} offline={offline} />
-          )}
-        </>
-      )}
-    </AppShell>
+        {loading && !data.branches.length && !data.students.length ? (
+          <div className="bg-white dark:bg-[#101E33] border border-slate-200 dark:border-slate-800 rounded-2xl">
+            <LoadingSkeleton rows={6} />
+          </div>
+        ) : (
+          <>
+            {page === 'Dashboard' && (
+              <DashboardPage data={data} activeBranch={activeBranch} onNavigate={setPage} />
+            )}
+            {page === 'Filiallar' && (
+              <BranchesPage me={me} data={data} onRefresh={loadAll} offline={offline} />
+            )}
+            {page === 'O‘quvchilar' && (
+              <StudentsPage
+                data={data}
+                activeBranch={activeBranch}
+                globalSearch={searchQuery}
+                onRefresh={loadAll}
+                offline={offline}
+                onPayStudent={(st) => {
+                  setPreselectedStudent(st);
+                  setPage('To‘lovlar');
+                }}
+              />
+            )}
+            {page === 'Guruhlar' && (
+              <GroupsPage data={data} activeBranch={activeBranch} onRefresh={loadAll} offline={offline} />
+            )}
+            {page === 'Excel import' && (
+              <ImportPage data={data} activeBranch={activeBranch} onImported={loadAll} offline={offline} />
+            )}
+            {page === 'To‘lovlar' && (
+              <PaymentsPage
+                data={data}
+                activeBranch={activeBranch}
+                preselectedStudent={preselectedStudent}
+                onClearPreselected={() => setPreselectedStudent(null)}
+                onRefresh={loadAll}
+                offline={offline}
+              />
+            )}
+            {page === 'Kirim-chiqim' && (
+              <EntriesPage
+                data={data}
+                activeBranch={activeBranch}
+                globalSearch={searchQuery}
+                onRefresh={loadAll}
+                offline={offline}
+              />
+            )}
+            {page === 'O‘qituvchilar' && (
+              <TeachersPayrollPage data={data} activeBranch={activeBranch} onRefresh={loadAll} offline={offline} />
+            )}
+            {page === 'Faoliyat tarixi' && <ActivityLogPage />}
+            {page === 'Sozlamalar' && (
+              <SettingsPage me={me} dark={dark} onToggleDark={() => setDark((d) => !d)} />
+            )}
+          </>
+        )}
+      </AppShell>
+    </FeedbackProvider>
   );
 }
 

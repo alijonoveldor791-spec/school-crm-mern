@@ -1,14 +1,87 @@
-import React from 'react';
-import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowDownUp,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Info,
+  MoreVertical,
+  Pencil,
+  Trash2,
+  X
+} from 'lucide-react';
 
-export function Surface({ children, className = '' }) {
+export function Card({ children, className = '' }) {
   return (
     <section
-      className={`bg-white dark:bg-[#101E33] border border-slate-200/90 dark:border-slate-800 rounded-xl ${className}`}
+      className={`bg-white dark:bg-[#101E33] border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-sm ${className}`}
     >
       {children}
     </section>
   );
+}
+
+export const Surface = Card;
+
+export function Button({ variant = 'primary', className = '', children, ...props }) {
+  const cls = variant === 'danger' ? btnDanger : variant === 'secondary' ? btnSecondary : btnPrimary;
+  return (
+    <button className={`${cls} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+}
+
+export function Input({ label, error, className = '', id, ...props }) {
+  return (
+    <div>
+      {label && (
+        <label htmlFor={id} className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+          {label}
+        </label>
+      )}
+      <input
+        id={id}
+        className={`${inputCls} ${error ? 'border-red-500 focus:ring-red-500/25 focus:border-red-500' : ''} ${className}`}
+        {...props}
+      />
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+    </div>
+  );
+}
+
+export function Select({ label, error, className = '', id, children, ...props }) {
+  return (
+    <div>
+      {label && (
+        <label htmlFor={id} className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
+          {label}
+        </label>
+      )}
+      <select
+        id={id}
+        className={`${inputCls} ${error ? 'border-red-500 focus:ring-red-500/25 focus:border-red-500' : ''} ${className}`}
+        {...props}
+      >
+        {children}
+      </select>
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+    </div>
+  );
+}
+
+export function Badge({ tone = 'neutral', children }) {
+  const styles =
+    tone === 'success'
+      ? 'text-emerald-700 dark:text-emerald-400'
+      : tone === 'danger'
+      ? 'text-red-700 dark:text-red-400'
+      : tone === 'warning'
+      ? 'text-amber-700 dark:text-amber-400'
+      : 'text-slate-600 dark:text-slate-300';
+  return <span className={`inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap ${styles}`}>{children}</span>;
 }
 
 export function SectionHeader({ title, subtitle, action }) {
@@ -23,30 +96,9 @@ export function SectionHeader({ title, subtitle, action }) {
   );
 }
 
-export function StatTile({ label, value, meta, tone = 'default' }) {
-  const valueTone =
-    tone === 'success'
-      ? 'text-emerald-700 dark:text-emerald-400'
-      : tone === 'danger'
-      ? 'text-red-700 dark:text-red-400'
-      : tone === 'warning'
-      ? 'text-amber-700 dark:text-amber-400'
-      : 'text-slate-900 dark:text-slate-100';
-
-  return (
-    <div className="bg-white dark:bg-[#101E33] border border-slate-200/90 dark:border-slate-800 rounded-xl p-5">
-      <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">{label}</p>
-      <p className={`mt-2 text-2xl font-semibold font-mono tabular-nums tracking-tight truncate ${valueTone}`}>
-        {value}
-      </p>
-      {meta && <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">{meta}</p>}
-    </div>
-  );
-}
-
 export function SegmentedControl({ options, value, onChange }) {
   return (
-    <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800">
+    <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800">
       {options.map((opt) => {
         const active = opt.value === value;
         return (
@@ -54,7 +106,7 @@ export function SegmentedControl({ options, value, onChange }) {
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy dark:focus-visible:ring-gold ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy dark:focus-visible:ring-gold ${
               active
                 ? 'bg-white dark:bg-[#162844] text-slate-900 dark:text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -80,10 +132,7 @@ export function AlertBanner({ type = 'error', message, onClose }) {
   const Icon = type === 'success' ? CheckCircle2 : type === 'warning' ? Info : AlertTriangle;
 
   return (
-    <div
-      role="alert"
-      className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm ${styles}`}
-    >
+    <div role="alert" className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm ${styles}`}>
       <div className="flex items-center gap-2.5 min-w-0">
         <Icon className="w-4 h-4 shrink-0" />
         <span className="truncate">{message}</span>
@@ -133,12 +182,8 @@ export function LoadingSkeleton({ rows = 5 }) {
 export function Drawer({ open, onClose, title, subtitle, children }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div
-        className="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px]"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
+      <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
       <div className="relative z-10 w-full max-w-xl bg-white dark:bg-[#0F1D32] h-full border-l border-slate-200 dark:border-slate-800 flex flex-col shadow-2xl">
         <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
           <div className="min-w-0">
@@ -160,29 +205,195 @@ export function Drawer({ open, onClose, title, subtitle, children }) {
   );
 }
 
-export function Modal({ open, onClose, title, children }) {
-  if (!open) return null;
+export function DataTable({
+  columns,
+  rows,
+  rowKey = (r) => r._id,
+  pageSize = 8,
+  onView,
+  onEdit,
+  onDelete,
+  emptyState
+}) {
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState('asc');
+  const [page, setPage] = useState(1);
+  const [openMenuId, setOpenMenuId] = useState(null);
+
+  const sortedRows = useMemo(() => {
+    if (!sortKey) return rows;
+    const col = columns.find((c) => c.key === sortKey);
+    const getVal = col?.sortValue || ((r) => r[sortKey]);
+    return [...rows].sort((a, b) => {
+      const av = getVal(a) ?? '';
+      const bv = getVal(b) ?? '';
+      if (typeof av === 'number' && typeof bv === 'number') {
+        return sortDir === 'asc' ? av - bv : bv - av;
+      }
+      return sortDir === 'asc'
+        ? String(av).localeCompare(String(bv), 'uz')
+        : String(bv).localeCompare(String(av), 'uz');
+    });
+  }, [rows, columns, sortKey, sortDir]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedRows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = sortedRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const hasActions = Boolean(onView || onEdit || onDelete);
+
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
+  };
+
+  if (!rows.length) return emptyState || null;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="fixed inset-0 bg-slate-950/45 backdrop-blur-[1px]"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div className="relative z-10 w-full max-w-lg bg-white dark:bg-[#101E33] rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-200 dark:border-slate-800">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Yopish"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="p-6">{children}</div>
+    <div className="space-y-4">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm border-collapse">
+          <thead>
+            <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
+              {columns.map((col) => (
+                <th
+                  key={col.key}
+                  className={`py-2.5 px-3 whitespace-nowrap ${col.align === 'right' ? 'text-right' : 'text-left'}`}
+                >
+                  {col.sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleSort(col.key)}
+                      className={`inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white transition-colors ${
+                        col.align === 'right' ? 'flex-row-reverse' : ''
+                      }`}
+                    >
+                      <span>{col.label}</span>
+                      <ArrowDownUp className={`w-3 h-3 ${sortKey === col.key ? 'text-navy dark:text-gold' : 'opacity-40'}`} />
+                    </button>
+                  ) : (
+                    col.label
+                  )}
+                </th>
+              ))}
+              {hasActions && <th className="py-2.5 pl-3 text-right">Amallar</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+            {pageRows.map((row) => {
+              const id = rowKey(row);
+              const menuOpen = openMenuId === id;
+              return (
+                <tr key={id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors">
+                  {columns.map((col) => (
+                    <td
+                      key={col.key}
+                      className={`py-2.5 px-3 whitespace-nowrap ${col.align === 'right' ? 'text-right' : 'text-left'} ${
+                        col.cellClass || ''
+                      }`}
+                    >
+                      {col.render ? col.render(row) : row[col.key]}
+                    </td>
+                  ))}
+                  {hasActions && (
+                    <td className="py-2.5 pl-3 text-right relative">
+                      <div className="inline-flex items-center justify-end">
+                        <button
+                          type="button"
+                          aria-label="Qator amallari"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenMenuId(menuOpen ? null : id);
+                          }}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                          <MoreVertical className="w-4 h-4" />
+                        </button>
+                        {menuOpen && (
+                          <>
+                            <div className="fixed inset-0 z-20" onClick={() => setOpenMenuId(null)} aria-hidden="true" />
+                            <div className="absolute right-0 top-10 z-30 w-40 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#101E33] shadow-xl py-1 text-left">
+                              {onView && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    onView(row);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>Ko‘rish</span>
+                                </button>
+                              )}
+                              {onEdit && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    onEdit(row);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                  <span>Tahrirlash</span>
+                                </button>
+                              )}
+                              {onDelete && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    onDelete(row);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>O‘chirish</span>
+                                </button>
+                              )}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between gap-4 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-mono tabular-nums">
+            Sahifa {safePage} / {totalPages} · Jami {sortedRows.length} ta
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage(safePage - 1)}
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800"
+              aria-label="Oldingi sahifa"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage(safePage + 1)}
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800"
+              aria-label="Keyingi sahifa"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -195,3 +406,6 @@ export const btnPrimary =
 
 export const btnSecondary =
   'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#101E33] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy dark:focus-visible:ring-gold';
+
+export const btnDanger =
+  'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-medium bg-red-600 hover:bg-red-700 text-white disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-600';

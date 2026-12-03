@@ -1,35 +1,61 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarPlus, Check, Plus, Printer, Receipt } from 'lucide-react';
+import { Modal, useFeedback } from '../context/FeedbackContext';
 import {
   AlertBanner,
+  Badge,
+  Button,
+  Card,
+  DataTable,
   EmptyState,
-  Modal,
+  Input,
   SectionHeader,
   SegmentedControl,
-  Surface,
-  btnPrimary,
-  btnSecondary,
+  Select,
   inputCls
 } from '../components/ui/Primitives';
 import { api, currentMonth, fmt } from '../utils/api';
 
 const METHODS = ['Naqd', 'Terminal', 'Karta', 'Bank', 'Click', 'Payme', 'Uzum'];
 
-export default function PaymentsPage({ data, activeBranch, preselectedStudent, onClearPreselected, onRefresh, submitForm, onError, offline }) {
+export default function PaymentsPage({
+  data,
+  activeBranch,
+  preselectedStudent,
+  onClearPreselected,
+  onRefresh,
+  offline
+}) {
+  const { confirmAction, notify } = useFeedback();
   const [subTab, setSubTab] = useState('wizard');
   const [payBranch, setPayBranch] = useState(activeBranch || '');
   const [payer, setPayer] = useState('');
   const [selected, setSelected] = useState({});
   const [method, setMethod] = useState('Naqd');
-  const [busy, setBusy] = useState(false);
   const [receiptInfo, setReceiptInfo] = useState(null);
   const [billFilter, setBillFilter] = useState('unpaid');
-  const [chargeBranch, setChargeBranch] = useState(activeBranch || '');
+
+  const [billModal, setBillModal] = useState(false);
+  const [billForm, setBillForm] = useState({ branch: activeBranch || '', month: currentMonth() });
+
+  const [chargeModal, setChargeModal] = useState(false);
+  const [chargeForm, setChargeForm] = useState({
+    branch: activeBranch || '',
+    student: '',
+    category: '',
+    amount: '',
+    discount: '0',
+    start: currentMonth(),
+    end: '',
+    recurring: 'true'
+  });
+  const [errors, setErrors] = useState({});
 
   useEffect(() => {
     if (activeBranch) {
       setPayBranch(activeBranch);
-      setChargeBranch(activeBranch);
+      setBillForm((f) => ({ ...f, branch: activeBranch }));
+      setChargeForm((f) => ({ ...f, branch: activeBranch }));
     }
   }, [activeBranch]);
 
@@ -49,8 +75,8 @@ export default function PaymentsPage({ data, activeBranch, preselectedStudent, o
   );
 
   const chargeBranchStudents = useMemo(
-    () => data.students.filter((s) => !chargeBranch || s.branch === chargeBranch),
-    [data.students, chargeBranch]
+    () => data.students.filter((s) => !chargeForm.branch || s.branch === chargeForm.branch),
+    [data.students, chargeForm.branch]
   );
 
   const openBills = useMemo(
@@ -64,18 +90,28 @@ export default function PaymentsPage({ data, activeBranch, preselectedStudent, o
   );
 
   const studentName = (id) => data.students.find((s) => s._id === id)?.name || '—';
+  const branchName = (id) => data.branches.find((b) => b._id === id)?.name || '—';
   const selectedStudentObj = data.students.find((s) => s._id === payer);
 
   const filteredBills = useMemo(() => {
     const scoped = activeBranch ? data.bills.filter((b) => b.branch === activeBranch) : data.bills;
-    if (billFilter === 'unpaid') return scoped.filter((b) => b.amount > b.paid);
-    if (billFilter === 'paid') return scoped.filter((b) => b.paid >= b.amount);
-    return scoped;
-  }, [data.bills, activeBranch, billFilter]);
+    const mapped = scoped.map((b) => ({
+      ...b,
+      studentLabel: studentName(b.student),
+      remaining: Math.max(0, b.amount - b.paid)
+    }));
+    if (billFilter === 'unpaid') return mapped.filter((b) => b.remaining > 0);
+    if (billFilter === 'paid') return mapped.filter((b) => b.remaining === 0);
+    return mapped;
+  }, [data.bills, data.students, activeBranch, billFilter]);
 
   const scopedCharges = useMemo(
-    () => (activeBranch ? data.charges.filter((c) => c.branch === activeBranch) : data.charges),
-    [data.charges, activeBranch]
+    () =>
+      (activeBranch ? data.charges.filter((c) => c.branch === activeBranch) : data.charges).map((c) => ({
+        ...c,
+        studentLabel: studentName(c.student)
+      })),
+    [data.charges, data.students, activeBranch]
   );
 
   const toggleBill = (bill, checked) => {
@@ -95,34 +131,167 @@ export default function PaymentsPage({ data, activeBranch, preselectedStudent, o
     setSelected(all);
   };
 
-  const handlePaySubmit = async (e) => {
+  const handlePayClick = (e) => {
     e.preventDefault();
-    if (!Object.keys(selected).length || busy || offline) return;
-    setBusy(true);
-    onError('');
-    try {
-      const items = Object.entries(selected).map(([id, amount]) => ({ id, amount: Number(amount) }));
-      const res = await api('pay', { branch: payBranch, student: payer, method, items });
-      const snapshot = items.map((item) => {
-        const b = openBills.find((x) => x._id === item.id);
-        return { category: b?.category || 'To‘lov', month: b?.month || '', amount: item.amount };
-      });
-      setReceiptInfo({
-        receipt: res.receipt,
-        student: selectedStudentObj?.name || '—',
-        method,
-        total: totalSelected,
-        items: snapshot,
-        date: new Date().toLocaleString('uz-UZ')
-      });
-      setSelected({});
-      await onRefresh();
-    } catch (err) {
-      onError(err.message);
-    } finally {
-      setBusy(false);
+    if (!Object.keys(selected).length || totalSelected <= 0 || offline) return;
+    const items = Object.entries(selected).map(([id, amount]) => ({ id, amount: Number(amount) }));
+    const invalid = items.find((i) => !Number.isSafeInteger(i.amount) || i.amount <= 0);
+    if (invalid) {
+      notify({ type: 'error', title: 'Summa noto‘g‘ri', message: 'Har bir tanlangan hisob summasi musbat butun son bo‘lishi kerak.' });
+      return;
     }
+
+    confirmAction({
+      title: 'To‘lovni tasdiqlash',
+      description: 'Tanlangan hisoblar bo‘yicha yagona kvitansiya rasmiylashtirilsinmi?',
+      summary: [
+        { label: 'O‘quvchi', value: selectedStudentObj?.name || '—' },
+        { label: 'Hisoblar soni', value: `${items.length} ta` },
+        { label: 'To‘lov usuli', value: method },
+        { label: 'Jami summa', value: fmt(totalSelected) }
+      ],
+      confirmLabel: 'Tasdiqlash',
+      logAction: 'To‘lov qabul qilindi',
+      onConfirm: async () => {
+        const res = await api('pay', { branch: payBranch, student: payer, method, items });
+        const snapshot = items.map((item) => {
+          const b = openBills.find((x) => x._id === item.id);
+          return { category: b?.category || 'To‘lov', month: b?.month || '', amount: item.amount };
+        });
+        setReceiptInfo({
+          receipt: res.receipt,
+          student: selectedStudentObj?.name || '—',
+          method,
+          total: totalSelected,
+          items: snapshot,
+          date: new Date().toLocaleString('uz-UZ')
+        });
+        setSelected({});
+        await onRefresh();
+      }
+    });
   };
+
+  const handleBillSubmit = (e) => {
+    e.preventDefault();
+    const errs = {};
+    if (!billForm.branch) errs.branch = 'Filialni tanlang';
+    if (!billForm.month) errs.month = 'Oyni tanlang';
+    if (Object.keys(errs).length) {
+      setErrors(errs);
+      return;
+    }
+    setBillModal(false);
+    confirmAction({
+      title: 'Oylik hisob-fakturalarni yaratish',
+      description: 'Tanlangan oy uchun barcha o‘quvchilarga hisob ochilsinmi (mavjudlari takrorlanmaydi)?',
+      summary: [
+        { label: 'Filial', value: branchName(billForm.branch) },
+        { label: 'Oy', value: billForm.month }
+      ],
+      confirmLabel: 'Tasdiqlash',
+      logAction: 'Oylik hisob yaratildi',
+      onConfirm: async () => {
+        await api('bills', billForm);
+        await onRefresh();
+      }
+    });
+  };
+
+  const handleChargeSubmit = (e) => {
+    e.preventDefault();
+    const errs = {};
+    if (!chargeForm.branch) errs.branch = 'Filialni tanlang';
+    if (!chargeForm.student) errs.student = 'O‘quvchini tanlang';
+    if (!chargeForm.category.trim()) errs.category = 'Kategoriya kiriting';
+    const amt = Number(chargeForm.amount);
+    const disc = Number(chargeForm.discount || 0);
+    if (!Number.isSafeInteger(amt) || amt < 0) errs.amount = 'Summa butun musbat son bo‘lsin';
+    if (!Number.isSafeInteger(disc) || disc < 0) errs.discount = 'Chegirma butun musbat son bo‘lsin';
+    if (!chargeForm.start) errs.start = 'Boshlanish oyini tanlang';
+    if (Object.keys(errs).length) {
+      setErrors(errs);
+      return;
+    }
+    setChargeModal(false);
+    const stName = studentName(chargeForm.student);
+    confirmAction({
+      title: 'Qo‘shimcha to‘lov biriktirish',
+      description: 'Ushbu individual qo‘shimcha to‘lovni saqlashni tasdiqlaysizmi?',
+      summary: [
+        { label: 'O‘quvchi', value: stName },
+        { label: 'Turi', value: `${chargeForm.category.trim()} (${chargeForm.recurring === 'true' ? 'Har oy' : 'Bir martalik'})` },
+        { label: 'Summa / Chegirma', value: `${fmt(amt)} / −${fmt(disc)}` }
+      ],
+      confirmLabel: 'Tasdiqlash',
+      logAction: 'Qo‘shimcha to‘lov biriktirildi',
+      onConfirm: async () => {
+        await api('charges', {
+          branch: chargeForm.branch,
+          student: chargeForm.student,
+          category: chargeForm.category.trim(),
+          amount: amt,
+          discount: disc,
+          start: chargeForm.start,
+          end: chargeForm.end || undefined,
+          recurring: chargeForm.recurring === 'true'
+        });
+        await onRefresh();
+      }
+    });
+  };
+
+  const billColumns = [
+    { key: 'studentLabel', label: 'O‘quvchi', sortable: true, cellClass: 'font-medium text-slate-900 dark:text-white' },
+    { key: 'month', label: 'Oy', sortable: true, cellClass: 'font-mono tabular-nums text-xs' },
+    { key: 'category', label: 'Kategoriya', sortable: true },
+    { key: 'amount', label: 'Hisob', sortable: true, align: 'right', cellClass: 'font-mono tabular-nums', render: (b) => fmt(b.amount) },
+    {
+      key: 'paid',
+      label: 'To‘langan',
+      sortable: true,
+      align: 'right',
+      cellClass: 'font-mono tabular-nums text-emerald-700 dark:text-emerald-400',
+      render: (b) => fmt(b.paid)
+    },
+    {
+      key: 'remaining',
+      label: 'Qoldiq',
+      sortable: true,
+      align: 'right',
+      cellClass: 'font-mono tabular-nums font-semibold',
+      render: (b) => (
+        <Badge tone={b.remaining > 0 ? 'danger' : 'success'}>
+          {b.remaining > 0 ? fmt(b.remaining) : 'To‘langan'}
+        </Badge>
+      )
+    }
+  ];
+
+  const chargeColumns = [
+    { key: 'studentLabel', label: 'O‘quvchi', sortable: true, cellClass: 'font-medium text-slate-900 dark:text-white' },
+    {
+      key: 'category',
+      label: 'Turi',
+      sortable: true,
+      render: (c) => `${c.category} · ${c.recurring ? 'Har oy' : 'Bir martalik'}`
+    },
+    {
+      key: 'start',
+      label: 'Davr',
+      cellClass: 'font-mono tabular-nums text-xs text-slate-500',
+      render: (c) => `${c.start}${c.end ? ` → ${c.end}` : ''}`
+    },
+    { key: 'amount', label: 'Summa', sortable: true, align: 'right', cellClass: 'font-mono tabular-nums', render: (c) => fmt(c.amount) },
+    {
+      key: 'discount',
+      label: 'Chegirma',
+      sortable: true,
+      align: 'right',
+      cellClass: 'font-mono tabular-nums text-emerald-700 dark:text-emerald-400',
+      render: (c) => fmt(c.discount)
+    }
+  ];
 
   return (
     <div className="space-y-6">
@@ -136,65 +305,96 @@ export default function PaymentsPage({ data, activeBranch, preselectedStudent, o
             { value: 'charges', label: `Qo‘shimcha to‘lovlar (${data.charges.length})` }
           ]}
         />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            type="button"
+            disabled={offline || !data.branches.length}
+            onClick={() => {
+              setErrors({});
+              setBillForm({ branch: activeBranch || data.branches[0]?._id || '', month: currentMonth() });
+              setBillModal(true);
+            }}
+          >
+            <CalendarPlus className="w-4 h-4" />
+            <span>Oy hisobini yaratish</span>
+          </Button>
+          <Button
+            variant="secondary"
+            type="button"
+            disabled={offline || !data.branches.length}
+            onClick={() => {
+              setErrors({});
+              setChargeForm({
+                branch: activeBranch || data.branches[0]?._id || '',
+                student: '',
+                category: '',
+                amount: '',
+                discount: '0',
+                start: currentMonth(),
+                end: '',
+                recurring: 'true'
+              });
+              setChargeModal(true);
+            }}
+          >
+            <Plus className="w-4 h-4" />
+            <span>Qo‘shimcha to‘lov</span>
+          </Button>
+        </div>
       </div>
 
       {subTab === 'wizard' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Surface className="lg:col-span-8 p-6 space-y-5">
+          <Card className="lg:col-span-8 p-6 space-y-5">
             <SectionHeader
               title="Birlashtirilgan to‘lov qabul qilish"
               subtitle="Bir o‘quvchining bir nechta ochiq hisoblarini tanlab, bitta kvitansiya bilan kiriting"
               action={
                 openBills.length > 0 && (
-                  <button type="button" onClick={selectAllBills} className={btnSecondary}>
+                  <Button variant="secondary" type="button" onClick={selectAllBills}>
                     <Check className="w-3.5 h-3.5" />
                     <span>Barchasini belgilash</span>
-                  </button>
+                  </Button>
                 )
               }
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">1. Filial</label>
-                <select
-                  value={payBranch}
-                  onChange={(e) => {
-                    setPayBranch(e.target.value);
-                    setPayer('');
-                    setSelected({});
-                  }}
-                  className={inputCls}
-                >
-                  <option value="">Filial tanlang</option>
-                  {data.branches.map((b) => (
-                    <option key={b._id} value={b._id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                  2. O‘quvchi
-                </label>
-                <select
-                  value={payer}
-                  onChange={(e) => {
-                    setPayer(e.target.value);
-                    setSelected({});
-                  }}
-                  disabled={!payBranch}
-                  className={inputCls}
-                >
-                  <option value="">O‘quvchini tanlang</option>
-                  {branchStudents.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      {s.name} ({s.grade})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Select
+                id="pay-branch"
+                label="1. Filial"
+                value={payBranch}
+                onChange={(e) => {
+                  setPayBranch(e.target.value);
+                  setPayer('');
+                  setSelected({});
+                }}
+              >
+                <option value="">Filial tanlang</option>
+                {data.branches.map((b) => (
+                  <option key={b._id} value={b._id}>
+                    {b.name}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                id="pay-student"
+                label="2. O‘quvchi"
+                disabled={!payBranch}
+                value={payer}
+                onChange={(e) => {
+                  setPayer(e.target.value);
+                  setSelected({});
+                }}
+              >
+                <option value="">O‘quvchini tanlang</option>
+                {branchStudents.map((s) => (
+                  <option key={s._id} value={s._id}>
+                    {s.name} ({s.grade})
+                  </option>
+                ))}
+              </Select>
             </div>
 
             {payer ? (
@@ -244,35 +444,33 @@ export default function PaymentsPage({ data, activeBranch, preselectedStudent, o
               ) : (
                 <EmptyState
                   title="Ochiq qarzdor hisoblar yo‘q"
-                  description="Ushbu o‘quvchining barcha yaratilgan hisoblari to‘langan yoki joriy oy hisobi hali yaratilmagan."
+                  description="Barcha hisoblar to‘langan yoki oylik hisob yaratilmagan."
                 />
               )
             ) : (
               <EmptyState
                 icon={Receipt}
                 title="O‘quvchini tanlang"
-                description="Ochiq hisob-fakturalar ro‘yxatini ko‘rish uchun filial va o‘quvchini tanlang."
+                description="Ochiq hisob-fakturalarni ko‘rish uchun filial va o‘quvchini tanlang."
               />
             )}
-          </Surface>
+          </Card>
 
-          <Surface className="lg:col-span-4 p-6 flex flex-col justify-between space-y-5">
+          <Card className="lg:col-span-4 p-6 flex flex-col justify-between space-y-5">
             <div>
-              <SectionHeader title="3. Kvitansiya xulosasi" subtitle="To‘lov usulini tanlang va tasdiqlang" />
+              <SectionHeader title="3. Kvitansiya xulosasi" subtitle="Tasdiqlash oynasi orqali saqlanadi" />
 
               <dl className="mt-4 space-y-3 text-sm">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500 dark:text-slate-400">O‘quvchi</dt>
-                  <dd className="font-medium text-slate-900 dark:text-slate-100 text-right truncate">
-                    {selectedStudentObj?.name || '—'}
-                  </dd>
+                  <dt className="text-slate-500">O‘quvchi</dt>
+                  <dd className="font-medium text-right truncate">{selectedStudentObj?.name || '—'}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500 dark:text-slate-400">Tanlangan hisoblar</dt>
+                  <dt className="text-slate-500">Tanlangan hisoblar</dt>
                   <dd className="font-mono tabular-nums font-medium">{Object.keys(selected).length} ta</dd>
                 </div>
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between gap-2 items-baseline">
-                  <dt className="font-medium text-slate-700 dark:text-slate-300">Jami summa</dt>
+                  <dt className="font-medium">Jami summa</dt>
                   <dd className="text-xl font-bold font-mono tabular-nums text-navy dark:text-gold">
                     {fmt(totalSelected)}
                   </dd>
@@ -280,230 +478,215 @@ export default function PaymentsPage({ data, activeBranch, preselectedStudent, o
               </dl>
 
               <div className="mt-5">
-                <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
-                  To‘lov usuli
-                </label>
-                <select value={method} onChange={(e) => setMethod(e.target.value)} className={inputCls}>
+                <Select label="To‘lov usuli" value={method} onChange={(e) => setMethod(e.target.value)}>
                   {METHODS.map((m) => (
                     <option key={m} value={m}>
                       {m}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 
-            <form onSubmit={handlePaySubmit} className="pt-4 border-t border-slate-100 dark:border-slate-800">
-              <button
+            <form onSubmit={handlePayClick} className="pt-4 border-t border-slate-100 dark:border-slate-800">
+              <Button
                 type="submit"
-                disabled={!Object.keys(selected).length || totalSelected <= 0 || busy || offline}
-                className={`${btnPrimary} w-full`}
+                disabled={!Object.keys(selected).length || totalSelected <= 0 || offline}
+                className="w-full"
               >
                 <Receipt className="w-4 h-4" />
-                <span>{busy ? 'Saqlanmoqda...' : 'To‘lovni tasdiqlash'}</span>
-              </button>
+                <span>To‘lovni tasdiqlash</span>
+              </Button>
             </form>
-          </Surface>
+          </Card>
         </div>
       )}
 
       {subTab === 'bills' && (
-        <div className="space-y-6">
-          <Surface className="p-6">
-            <SectionHeader
-              title="Oylik hisob-fakturalar yaratish"
-              subtitle="Tanlangan oy uchun barcha o‘quvchilarga kontrakt va faol qo‘shimcha to‘lovlar bo‘yicha hisob ochadi (dublikatsiz)"
-            />
-            <form onSubmit={(e) => submitForm(e, 'bills')} className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <select name="branch" defaultValue={activeBranch} required className={inputCls}>
-                <option value="">Filial tanlang</option>
-                {data.branches.map((b) => (
-                  <option key={b._id} value={b._id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-              <input name="month" type="month" defaultValue={currentMonth()} required className={inputCls} />
-              <button type="submit" disabled={offline || !data.branches.length} className={btnPrimary}>
-                <CalendarPlus className="w-4 h-4" />
-                <span>Oy hisobini yaratish</span>
-              </button>
-            </form>
-          </Surface>
-
-          <Surface className="p-6">
-            <SectionHeader
-              title="Hisob-fakturalar ro‘yxati"
-              subtitle={`${filteredBills.length} ta yozuv`}
-              action={
-                <SegmentedControl
-                  value={billFilter}
-                  onChange={setBillFilter}
-                  options={[
-                    { value: 'unpaid', label: 'Qarzdor' },
-                    { value: 'paid', label: 'To‘langan' },
-                    { value: 'all', label: 'Barchasi' }
-                  ]}
-                />
-              }
-            />
-            {filteredBills.length ? (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
-                      <th className="py-2.5 pr-4 text-left">O‘quvchi</th>
-                      <th className="py-2.5 px-4 text-left">Oy</th>
-                      <th className="py-2.5 px-4 text-left">Kategoriya</th>
-                      <th className="py-2.5 px-4 text-right">Hisob</th>
-                      <th className="py-2.5 px-4 text-right">To‘langan</th>
-                      <th className="py-2.5 pl-4 text-right">Qoldiq</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                    {filteredBills.map((b) => {
-                      const rem = Math.max(0, b.amount - b.paid);
-                      return (
-                        <tr key={b._id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30">
-                          <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                            {studentName(b.student)}
-                          </td>
-                          <td className="py-2.5 px-4 font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300">
-                            {b.month}
-                          </td>
-                          <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                            {b.category}
-                          </td>
-                          <td className="py-2.5 px-4 text-right font-mono tabular-nums">{fmt(b.amount)}</td>
-                          <td className="py-2.5 px-4 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                            {fmt(b.paid)}
-                          </td>
-                          <td
-                            className={`py-2.5 pl-4 text-right font-mono tabular-nums font-medium ${
-                              rem > 0 ? 'text-red-700 dark:text-red-400' : 'text-slate-400'
-                            }`}
-                          >
-                            {fmt(rem)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <EmptyState title="Hisoblar topilmadi" description="Tanlangan filtr bo‘yicha hisob-fakturalar yo‘q." />
-            )}
-          </Surface>
-        </div>
+        <Card className="p-6 space-y-5">
+          <SectionHeader
+            title="Hisob-fakturalar ro‘yxati"
+            subtitle={`${filteredBills.length} ta hisob`}
+            action={
+              <SegmentedControl
+                value={billFilter}
+                onChange={setBillFilter}
+                options={[
+                  { value: 'unpaid', label: 'Qarzdor' },
+                  { value: 'paid', label: 'To‘langan' },
+                  { value: 'all', label: 'Barchasi' }
+                ]}
+              />
+            }
+          />
+          <DataTable
+            columns={billColumns}
+            rows={filteredBills}
+            emptyState={<EmptyState title="Hisoblar topilmadi" description="Oy hisobini yaratish tugmasini bosing." />}
+          />
+        </Card>
       )}
 
       {subTab === 'charges' && (
-        <div className="space-y-6">
-          <Surface className="p-6">
-            <SectionHeader
-              title="Individual qo‘shimcha to‘lov biriktirish"
-              subtitle="Yotoqxona, transport, ovqat yoki to‘garak to‘lovlari (chegirma bilan)"
-            />
-            <form onSubmit={(e) => submitForm(e, 'charges')} className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <select
-                name="branch"
-                value={chargeBranch}
-                onChange={(e) => setChargeBranch(e.target.value)}
-                required
-                className={inputCls}
-              >
-                <option value="">Filial tanlang</option>
-                {data.branches.map((b) => (
-                  <option key={b._id} value={b._id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-              <select name="student" required className={inputCls}>
-                <option value="">O‘quvchi tanlang</option>
-                {chargeBranchStudents.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    {s.name} ({s.grade})
-                  </option>
-                ))}
-              </select>
-              <input name="category" placeholder="Kategoriya (masalan, Yotoqxona)" required className={inputCls} />
-              <input name="amount" type="number" min="0" placeholder="Summa (so‘m)" required className={inputCls} />
-              <input name="discount" type="number" min="0" defaultValue="0" placeholder="Chegirma (so‘m)" required className={inputCls} />
-              <input name="start" type="month" defaultValue={currentMonth()} required className={inputCls} />
-              <input name="end" type="month" placeholder="Tugash oyi (ixtiyoriy)" className={inputCls} />
-              <div className="flex gap-2">
-                <select name="recurring" className={inputCls}>
-                  <option value="true">Har oy</option>
-                  <option value="false">Bir martalik</option>
-                </select>
-                <button type="submit" disabled={offline || !data.branches.length} className={btnPrimary}>
-                  <Plus className="w-4 h-4" />
-                  <span>Saqlash</span>
-                </button>
-              </div>
-            </form>
-          </Surface>
-
-          <Surface className="p-6">
-            <SectionHeader title="Biriktirilgan qo‘shimcha to‘lovlar" subtitle={`${scopedCharges.length} ta yozuv`} />
-            {scopedCharges.length ? (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
-                      <th className="py-2.5 pr-4 text-left">O‘quvchi</th>
-                      <th className="py-2.5 px-4 text-left">Turi</th>
-                      <th className="py-2.5 px-4 text-left">Davr</th>
-                      <th className="py-2.5 px-4 text-right">Summa</th>
-                      <th className="py-2.5 pl-4 text-right">Chegirma</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                    {scopedCharges.map((c) => (
-                      <tr key={c._id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30">
-                        <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                          {studentName(c.student)}
-                        </td>
-                        <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                          {c.category} · {c.recurring ? 'Har oy' : 'Bir martalik'}
-                        </td>
-                        <td className="py-2.5 px-4 font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                          {c.start}
-                          {c.end ? ` → ${c.end}` : ''}
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-mono tabular-nums">{fmt(c.amount)}</td>
-                        <td className="py-2.5 pl-4 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                          {fmt(c.discount)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <EmptyState title="Qo‘shimcha to‘lovlar yo‘q" description="Yotoqxona yoki transport to‘lovini yuqoridan qo‘shing." />
-            )}
-          </Surface>
-        </div>
+        <Card className="p-6 space-y-5">
+          <SectionHeader title="Biriktirilgan qo‘shimcha to‘lovlar" subtitle={`${scopedCharges.length} ta yozuv`} />
+          <DataTable
+            columns={chargeColumns}
+            rows={scopedCharges}
+            emptyState={
+              <EmptyState title="Qo‘shimcha to‘lovlar yo‘q" description="Yotoqxona yoki transport to‘lovini qo‘shing." />
+            }
+          />
+        </Card>
       )}
+
+      <Modal open={billModal} onClose={() => setBillModal(false)} title="Oylik hisob yaratish" size="sm">
+        <form onSubmit={handleBillSubmit} className="space-y-4">
+          <Select
+            id="bill-branch"
+            label="Filial"
+            value={billForm.branch}
+            onChange={(e) => setBillForm((f) => ({ ...f, branch: e.target.value }))}
+            error={errors.branch}
+          >
+            <option value="">Filial tanlang</option>
+            {data.branches.map((b) => (
+              <option key={b._id} value={b._id}>
+                {b.name}
+              </option>
+            ))}
+          </Select>
+          <Input
+            id="bill-month"
+            label="Oy"
+            type="month"
+            value={billForm.month}
+            onChange={(e) => setBillForm((f) => ({ ...f, month: e.target.value }))}
+            error={errors.month}
+          />
+          <div className="flex justify-end gap-2.5 pt-2">
+            <Button variant="secondary" type="button" onClick={() => setBillModal(false)}>
+              Bekor qilish
+            </Button>
+            <Button type="submit">Saqlash</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={chargeModal} onClose={() => setChargeModal(false)} title="Qo‘shimcha to‘lov biriktirish">
+        <form onSubmit={handleChargeSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Select
+              id="ch-branch"
+              label="Filial"
+              value={chargeForm.branch}
+              onChange={(e) => setChargeForm((f) => ({ ...f, branch: e.target.value, student: '' }))}
+              error={errors.branch}
+            >
+              <option value="">Filial tanlang</option>
+              {data.branches.map((b) => (
+                <option key={b._id} value={b._id}>
+                  {b.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              id="ch-student"
+              label="O‘quvchi"
+              value={chargeForm.student}
+              onChange={(e) => setChargeForm((f) => ({ ...f, student: e.target.value }))}
+              error={errors.student}
+            >
+              <option value="">O‘quvchi tanlang</option>
+              {chargeBranchStudents.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.name} ({s.grade})
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <Input
+            id="ch-cat"
+            label="Kategoriya"
+            placeholder="Yotoqxona, Transport, Ovqat..."
+            value={chargeForm.category}
+            onChange={(e) => setChargeForm((f) => ({ ...f, category: e.target.value }))}
+            error={errors.category}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              id="ch-amt"
+              label="Summa (so‘m)"
+              type="number"
+              min="0"
+              value={chargeForm.amount}
+              onChange={(e) => setChargeForm((f) => ({ ...f, amount: e.target.value }))}
+              error={errors.amount}
+            />
+            <Input
+              id="ch-disc"
+              label="Chegirma (so‘m)"
+              type="number"
+              min="0"
+              value={chargeForm.discount}
+              onChange={(e) => setChargeForm((f) => ({ ...f, discount: e.target.value }))}
+              error={errors.discount}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              id="ch-start"
+              label="Boshlanish oyi"
+              type="month"
+              value={chargeForm.start}
+              onChange={(e) => setChargeForm((f) => ({ ...f, start: e.target.value }))}
+              error={errors.start}
+            />
+            <Input
+              id="ch-end"
+              label="Tugash (ixtiyoriy)"
+              type="month"
+              value={chargeForm.end}
+              onChange={(e) => setChargeForm((f) => ({ ...f, end: e.target.value }))}
+            />
+            <Select
+              id="ch-rec"
+              label="Davriylik"
+              value={chargeForm.recurring}
+              onChange={(e) => setChargeForm((f) => ({ ...f, recurring: e.target.value }))}
+            >
+              <option value="true">Har oy</option>
+              <option value="false">Bir martalik</option>
+            </Select>
+          </div>
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <Button variant="secondary" type="button" onClick={() => setChargeModal(false)}>
+              Bekor qilish
+            </Button>
+            <Button type="submit">Saqlash</Button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal open={Boolean(receiptInfo)} onClose={() => setReceiptInfo(null)} title="To‘lov kvitansiyasi">
         {receiptInfo && (
           <div className="space-y-4">
             <AlertBanner type="success" message="To‘lov muvaffaqiyatli qabul qilindi." />
             <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3 text-sm">
-              <div className="flex justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex justify-between gap-2 text-xs text-slate-500">
                 <span>Kvitansiya raqami</span>
                 <span className="font-mono text-slate-900 dark:text-slate-100">{receiptInfo.receipt}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">O‘quvchi</span>
+                <span className="text-slate-500">O‘quvchi</span>
                 <span className="font-semibold">{receiptInfo.student}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Usul · Sana</span>
+                <span className="text-slate-500">Usul · Sana</span>
                 <span>
                   {receiptInfo.method} · {receiptInfo.date}
                 </span>
@@ -524,13 +707,13 @@ export default function PaymentsPage({ data, activeBranch, preselectedStudent, o
               </div>
             </div>
             <div className="flex justify-end gap-2.5 no-print">
-              <button type="button" onClick={() => window.print()} className={btnSecondary}>
+              <Button variant="secondary" type="button" onClick={() => window.print()}>
                 <Printer className="w-4 h-4" />
                 <span>Chop etish</span>
-              </button>
-              <button type="button" onClick={() => setReceiptInfo(null)} className={btnPrimary}>
+              </Button>
+              <Button type="button" onClick={() => setReceiptInfo(null)}>
                 Yopish
-              </button>
+              </Button>
             </div>
           </div>
         )}

@@ -151,6 +151,18 @@ export function createMemoryModel(defaults = {}) {
       }
       rows[idx].updatedAt = new Date().toISOString();
       return { ...rows[idx] };
+    },
+    async findOneAndDelete(filter = {}) {
+      const idx = rows.findIndex((r) => matchFilter(r, filter));
+      if (idx === -1) return null;
+      const [removed] = rows.splice(idx, 1);
+      return { ...removed };
+    },
+    async deleteOne(filter = {}) {
+      const idx = rows.findIndex((r) => matchFilter(r, filter));
+      if (idx === -1) return { deletedCount: 0 };
+      rows.splice(idx, 1);
+      return { deletedCount: 1 };
     }
   };
 }

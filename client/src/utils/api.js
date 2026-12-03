@@ -1,8 +1,9 @@
-export const api = async (path, data) => {
+export const api = async (path, data, method) => {
+  const httpMethod = method || (data ? 'POST' : 'GET');
   const res = await fetch('/api/' + path, {
-    method: data ? 'POST' : 'GET',
+    method: httpMethod,
     headers: { 'Content-Type': 'application/json' },
-    body: data ? JSON.stringify(data) : undefined
+    body: data && httpMethod !== 'GET' ? JSON.stringify(data) : undefined
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json.error || 'So‘rov bajarilmadi');
@@ -28,7 +29,10 @@ export const currentMonth = () => {
 
 export const calcTeacherSalary = ({ base = 0, hours = 0, norm = 1, bonus = 0, deduction = 0 }) => {
   const safeNorm = Math.max(1, Number(norm) || 1);
-  return Math.max(0, Math.round((Number(base || 0) * Number(hours || 0)) / safeNorm) + Number(bonus || 0) - Number(deduction || 0));
+  return Math.max(
+    0,
+    Math.round((Number(base || 0) * Number(hours || 0)) / safeNorm) + Number(bonus || 0) - Number(deduction || 0)
+  );
 };
 
 export const exportCsvSafe = (filename, headers, rows) => {
